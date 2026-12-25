@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Хакерлар ва зарарли кодлардан ҳимоя қалқони -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; frame-ancestors 'none';">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="no-referrer">
+    <title>ОҚ ЙЎЛ — Ўзбекистон - Россия</title>
+    <style>
+        :root { --primary: #0077b6; --dark: #023e8a; --bg: #f0f4f8; --card: #ffffff; --text: #1d3557; --danger: #d90429; --success: #2b9348; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; user-select: none; }
+        header { background: linear-gradient(135deg, var(--primary), var(--dark)); color: white; padding: 14px 10px; text-align: center; position: sticky; top: 0; z-index: 1000; box-shadow: 0 3px 10px rgba(0,0,0,0.15); }
+        .lang-bar { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+        .lang-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.6); color: white; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 13px; transition: 0.2s; }
+        .lang-btn.active { background: white; color: var(--dark); font-weight: bold; }
+        .container { max-width: 600px; margin: 12px auto; padding: 0 12px 85px; }
+        .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        input, select, button { width: 100%; padding: 12px; margin: 6px 0; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 15px; outline: none; }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(0,119,182,0.15); }
+        button { font-weight: bold; cursor: pointer; border: none; transition: 0.2s; }
+        button:active { transform: scale(0.98); }
+        .btn-main { background: var(--primary); color: white; }
+        .btn-green { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+        .tab { flex: 1; padding: 10px 8px; text-align: center; background: #e2e8f0; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: bold; white-space: nowrap; }
+        .tab.active { background: var(--primary); color: white; }
+        .driver-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 12px; background: #fff; }
+        .driver-top { display: flex; gap: 12px; align-items: center; }
+        .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #e2e8f0; border: 2px solid var(--primary); flex-shrink: 0; }
+        .badge { display: inline-block; background: #e0f2fe; color: var(--dark); padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; margin-top: 4px; }
+        .plate-box { display: inline-block; border: 1.5px solid #333; border-radius: 5px; padding: 2px 8px; font-family: monospace; font-weight: bold; background: #f8fafc; color: #000; margin-top: 4px; }
+        .hidden { display: none !important; }
+        .nav-bottom { position: fixed; bottom: 0; left: 0; width: 100%; background: white; display: flex; border-top: 1px solid #cbd5e1; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+        .nav-item { flex: 1; text-align: center; padding: 12px 5px; font-size: 13px; cursor: pointer; font-weight: bold; color: #64748b; }
+        .nav-item.active { color: var(--primary); border-top: 3px solid var(--primary); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h2 id="app-title" style="margin:0; letter-spacing:1px;">ОҚ ЙЎЛ</h2>
+    <div class="lang-bar">
+        <button class="lang-btn active" id="btn-uz_cyrl" onclick="setLang('uz_cyrl')">Ўзбекча</button>
+        <button class="lang-btn" id="btn-uz_latn" onclick="setLang('uz_latn')">O'zbekcha</button>
+        <button class="lang-btn" id="btn-ru" onclick="setLang('ru')">Русский</button>
+    </div>
+</header>
+
+<div class="container">
+    <!-- РЎЙХАТДАН ЎТИШ ОЙНАСИ -->
+    <div id="auth-section" class="card">
+        <h3 id="reg-title" style="margin-top:0;">Рўйхатдан ўтиш</h3>
+        <select id="user-role" onchange="toggleDriverFields()">
+            <option value="passenger" id="opt-pass">Йўловчиман</option>
+            <option value="driver" id="opt-drv">Ҳайдовчиман (Шофёр)</option>
+        </select>
+        <input type="text" id="reg-name" placeholder="Исмингиз" maxlength="30">
+        <input type="text" id="reg-surname" placeholder="Фамилиянгиз" maxlength="30">
+        <input type="number" id="reg-birth" placeholder="Туғилган йилингиз (масалан: 1990)" min="1940" max="2010">
+        
+        <select id="reg-country" onchange="onCountryChange('reg')">
+            <option value="UZ">Ўзбекистон (+998)</option>
+            <option value="RU">Россия (+7)</option>
+            <option value="KZ">Қозоғистон (+7)</option>
+        </select>
+        <select id="reg-region" onchange="onRegionChange('reg')"></select>
+        <select id="reg-district"></select>
+        
+        <input type="tel" id="reg-phone" placeholder="+998 90 123 45 67" maxlength="18">
+        <input type="text" id="reg-ref-input" placeholder="Реферал код (масалан: VIP ёки АВ12345678)" maxlength="12" style="text-transform:uppercase;">
+                <!-- ҲАЙДОВЧИ УЧУН ҚЎШИМЧА МАЙДОНЛАР -->
+        <div id="driver-fields" class="hidden" style="background:#f8fafc; padding:10px; border-radius:10px; border:1px dashed #94a3b8; margin-top:8px;">
+            <label style="font-size:13px; font-weight:bold; color:#334155;" id="lbl-avatar">Аватар учун расмингиз (мажбурий):</label>
+            <input type="file" id="drv-avatar" accept="image/*">
+            
+            <select id="drv-type">
+                <option value="car" id="opt-t-car">Енгил машина</option>
+                <option value="bus" id="opt-t-bus">Автобус</option>
+                <option value="truck" id="opt-t-truck">Юк машина</option>
+                <option value="mail" id="opt-t-mail">Почта хизмати</option>
+            </select>
+            <input type="text" id="drv-car-model" placeholder="Мошина модели (масалан: Chevrolet Cobalt)" maxlength="35">
+            <input type="text" id="drv-car-color" placeholder="Мошина ранги (масалан: Оқ)" maxlength="20">
+            <input type="text" id="drv-car-plate" placeholder="Давлат рақами (масалан: 01 A 777 AA)" maxlength="15" style="text-transform:uppercase;">
+        </div>
+
+        <button class="btn-main" id="btn-register" onclick="registerUser()" style="margin-top:12px;">Рўйхатдан ўтиш</button>
+    </div>
+
+    <!-- ШАХСИЙ РЕФЕРАЛ КОД ОЙНАСИ -->
+    <div id="my-ref-box" class="card hidden" style="background:#fffbeb; border:1px solid #fcd34d; text-align:center;">
+        <span style="font-size:13px; color:#92400e;">Сизнинг шахсий реферал кодингиз (танишларга юборинг):</span><br>
+        <b id="my-ref-code" style="font-size:20px; color:#023e8a; letter-spacing:1px;"></b>
+    </div>
+        <!-- АСОСИЙ ҚИДИРУВ ВА ЭЪЛОНЛАР ТАБЛОСИ -->
+    <div id="main-section" class="hidden">
+        <div class="tabs">
+            <div class="tab active" onclick="filterType('all', this)" id="t-all">Барчаси</div>
+            <div class="tab" onclick="filterType('car', this)" id="t-car">Енгил</div>
+            <div class="tab" onclick="filterType('bus', this)" id="t-bus">Автобус</div>
+            <div class="tab" onclick="filterType('truck', this)" id="t-truck">Юк</div>
+            <div class="tab" onclick="filterType('mail', this)" id="t-mail">Почта</div>
+        </div>
+
+        <div class="card">
+            <b id="search-title" style="display:block; margin-bottom:8px;">Йўналиш бўйича қидириш:</b>
+            
+            <label style="font-size:12px; color:#64748b;" id="lbl-from">Қаердан:</label>
+            <select id="from-country" onchange="onCountryChange('from')">
+                <option value="UZ">Ўзбекистондан</option>
+                <option value="RU">Россиядан</option>
+                <option value="KZ">Қозоғистондан</option>
+            </select>
+            <select id="from-region" onchange="onRegionChange('from')"></select>
+            <select id="from-district"></select>
+
+            <label style="font-size:12px; color:#64748b; margin-top:8px; display:block;" id="lbl-to">Қаерга:</label>
+            <select id="to-country" onchange="onCountryChange('to')">
+                <option value="RU">Россияга</option>
+                <option value="UZ">Ўзбекистонга</option>
+                <option value="KZ">Қозоғистонга</option>
+            </select>
+            <select id="to-region" onchange="onRegionChange('to')"></select>
+            <select id="to-district"></select>
+            
+            <button class="btn-main" onclick="renderPosts()" id="btn-search" style="margin-top:10px;">Қидириш</button>
+        </div>
+
+        <div id="posts-list"></div>
+    </div>
+        <!-- ЭЪЛОН ҚЎШИШ ОЙНАСИ (ФАҚАТ ҲАЙДОВЧИЛАР УЧУН) -->
+    <div id="add-post-section" class="card hidden">
+        <h3 id="add-title" style="margin-top:0;">Янги рейс эълон қилиш</h3>
+        
+        <label style="font-size:12px; color:#64748b;" id="lbl-p-from">Қаердан йўлга чиқасиз:</label>
+        <select id="post-from-country" onchange="onCountryChange('post-from')">
+            <option value="UZ">Ўзбекистондан</option>
+            <option value="RU">Россиядан</option>
+            <option value="KZ">Қозоғистондан</option>
+        </select>
+        <select id="post-from-region" onchange="onRegionChange('post-from')"></select>
+        <select id="post-from-district"></select>
+
+        <label style="font-size:12px; color:#64748b; margin-top:8px; display:block;" id="lbl-p-to">Қаерга борасиз:</label>
+        <select id="post-to-country" onchange="onCountryChange('post-to')">
+            <option value="RU">Россияга</option>
+            <option value="UZ">Ўзбекистонга</option>
+            <option value="KZ">Қозоғистонга</option>
+        </select>
+        <select id="post-to-region" onchange="onRegionChange('post-to')"></select>
+        <select id="post-to-district"></select>
+
+        <input type="text" id="post-price" placeholder="Йўлкира нархи (масалан: 8000 рубль ёки 1 200 000 сўм)" maxlength="40">
+        <input type="text" id="post-location-text" placeholder="Турган жойингиз (мўлжал ёки манзил)" maxlength="60">
+        <input type="hidden" id="post-gps-coords">
+        
+        <button type="button" onclick="getDriverGPS()" id="btn-gps" style="background:#0ea5e9; color:white;">📍 Турган жойимни GPS орқали аниқлаш</button>
+        <small id="gps-status" style="display:block; color:#2b9348; margin-bottom:8px;"></small>
+        
+        <button class="btn-green" onclick="addPost()" id="btn-publish">Эълонни жойлаш</button>
+    </div>
+        <!-- АДМИН ПАНЕЛ (ФАҚАТ ПИН-КОД БИЛАН ОЧИЛАДИ) -->
+    <div id="admin-section" class="card hidden">
+        <h3 style="margin-top:0; color:var(--danger);">🔒 Админ Панел</h3>
+        <div id="admin-login-box">
+            <input type="password" id="admin-pass-input" inputmode="numeric" maxlength="8" placeholder="Админ ПИН-кодини киритинг">
+            <button class="btn-danger" onclick="unlockAdmin()">Кириш</button>
+        </div>
+        <div id="admin-content" class="hidden">
+            <div style="background:#fef3c7; border:1px solid #f59e0b; padding:12px; border-radius:10px; margin-bottom:10px; text-align:center;">
+                <b style="font-size:22px; color:#b45309; letter-spacing:3px;">VIP</b>
+            </div>
+            <div style="background:#e0f2fe; padding:12px; border-radius:10px; margin-bottom:10px;">
+                Жами рўйхатдан ўтганлар: <b id="total-users" style="font-size:18px;">0</b> та
+            </div>
+            <div id="admin-users-list"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ПАСТКИ МЕНЮ -->
+<div class="nav-bottom hidden" id="bottom-nav">
+    <div class="nav-item active" onclick="showTab('main')" id="nav-home">🚖 Рейслар</div>
+    <div class="nav-item hidden" onclick="showTab('add')" id="nav-add">➕ Эълон</div>
+    <div class="nav-item" onclick="showTab('admin')" id="nav-admin">🔒 Админ</div>
+</div>
+<script src="locations.js"></script>
+<script>
+// ХАВФСИЗЛИК: Зарарли кодларни тозалаш функцияси (XSS ҳимоя)
+function clean(str) {
+    if (!str) return "";
+    return String(str).replace(/[&<>"'/]/g, function (m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '/': '&#x2F;' }[m];
+    }).trim();
+}
+
+// 3 ХИЛ ТИЛ ЛУҒАТИ
+const LANGS = {
+    uz_cyrl: {
+        title: "ОҚ ЙЎЛ", regTitle: "Рўйхатдан ўтиш", pass: "Йўловчиман", drv: "Ҳайдовчиман",
+        name: "Исмингиз", surname: "Фамилиянгиз", birth: "Туғилган йилингиз (масалан: 1990)",
+        refIn: "Реферал код (масалан: VIP ёки АВ12345678)",
+        avatar: "Аватар учун расмингиз (мажбурий):", car: "Енгил машина", bus: "Автобус", truck: "Юк машина", mail: "Почта хизмати",
+        model: "Мошина модели (масалан: Chevrolet Cobalt)", color: "Мошина ранги (масалан: Оқ)", plate: "Давлат рақами (масалан: 01 A 777 AA)",
+        regBtn: "Рўйхатдан ўтиш", all: "Барчаси", searchTitle: "Йўналиш бўйича қидириш:", from: "Қаердан:", to: "Қаерга:",
+        searchBtn: "Қидириш", addTitle: "Янги рейс эълон қилиш", price: "Йўлкира нархи (масалан: 8000 рубль)",
+        loc: "Турган жойингиз (мўлжал ёки манзил)", gps: "📍 Турган жойимни GPS орқали аниқлаш", pub: "Эълонни жойлаш",
+        navHome: "🚖 Рейслар", navAdd: "➕ Эълон", navAdmin: "🔒 Админ"
+    },
+    uz_latn: {
+        title: "OQ YO'L", regTitle: "Ro'yxatdan o'tish", pass: "Yo'lovchiman", drv: "Haydovchiman",
+        name: "Ismingiz", surname: "Familiyangiz", birth: "Tug'ilgan yilingiz (masalan: 1990)",
+        refIn: "Referal kod (masalan: VIP yoki AV12345678)",
+        avatar: "Avatar uchun rasmingiz (majburiy):", car: "Yengil mashina", bus: "Avtobus", truck: "Yuk mashina", mail: "Pochta xizmati",
+        model: "Moshina modeli (masalan: Chevrolet Cobalt)", color: "Moshina rangi (masalan: Oq)", plate: "Davlat raqami (masalan: 01 A 777 AA)",
+        regBtn: "Ro'yxatdan o'tish", all: "Barchasi", searchTitle: "Yo'nalish bo'yicha qidirish:", from: "Qayerdan:", to: "Qayerga:",
+        searchBtn: "Qidirish", addTitle: "Yangi reys e'lon qilish", price: "Yo'lkira narxi (masalan: 8000 rubl)",
+        loc: "Turgan joyingiz (mo'ljal yoki manzil)", gps: "📍 Turgan joyimni GPS orqali aniqlash", pub: "E'lonni joylash",
+        navHome: "🚖 Reyslar", navAdd: "➕ E'lon", navAdmin: "🔒 Admin"
+    },
+    ru: {
+        title: "ОК ЙУЛ", regTitle: "Регистрация", pass: "Я пассажир", drv: "Я водитель",
+        name: "Ваше имя", surname: "Ваша фамилия", birth: "Год рождения (например: 1990)",
+        refIn: "Реферальный код (например: VIP или АВ12345678)",
+        avatar: "Ваше фото для аватара (обязательно):", car: "Легковая машина", bus: "Автобус", truck: "Грузовая машина", mail: "Почта / Посылки",
+        model: "Модель машины (например: Chevrolet Cobalt)", color: "Цвет машины (например: Белый)", plate: "Госномер (например: 01 A 777 AA)",
+        regBtn: "Зарегистрироваться", all: "Все", searchTitle: "Поиск по направлению:", from: "Откуда:", to: "Куда:",
+        searchBtn: "Найти", addTitle: "Создать новый рейс", price: "Цена проезда (например: 8000 руб)",
+        loc: "Ваше местоположение (адрес)", gps: "📍 Определить местоположение по GPS", pub: "Опубликовать",
+        navHome: "🚖 Рейсы", navAdd: "➕ Рейс", navAdmin: "🔒 Админ"
+    }
+};
+  let curLang = 'uz_cyrl';
+function setLang(l) {
+    curLang = l;
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-' + l).classList.add('active');
+    const t = LANGS[l];
+    document.getElementById('app-title').innerText = t.title;
+    document.getElementById('reg-title').innerText = t.regTitle;
+    document.getElementById('opt-pass').innerText = t.pass;
+    document.getElementById('opt-drv').innerText = t.drv;
+    document.getElementById('reg-name').placeholder = t.name;
+    document.getElementById('reg-surname').placeholder = t.surname;
+    document.getElementById('reg-birth').placeholder = t.birth;
+    document.getElementById('reg-ref-input').placeholder = t.refIn;
+    document.getElementById('lbl-avatar').innerText = t.avatar;
+    document.getElementById('opt-t-car').innerText = t.car;
+    document.getElementById('opt-t-bus').innerText = t.bus;
+    document.getElementById('opt-t-truck').innerText = t.truck;
+    document.getElementById('opt-t-mail').innerText = t.mail;
+    document.getElementById('drv-car-model').placeholder = t.model;
+    document.getElementById('drv-car-color').placeholder = t.color;
+    document.getElementById('drv-car-plate').placeholder = t.plate;
+    document.getElementById('btn-register').innerText = t.regBtn;
+    document.getElementById('t-all').innerText = t.all;
+    document.getElementById('t-car').innerText = t.car;
+    document.getElementById('t-bus').innerText = t.bus;
+    document.getElementById('t-truck').innerText = t.truck;
+    document.getElementById('t-mail').innerText = t.mail;
+    document.getElementById('search-title').innerText = t.searchTitle;
+    document.getElementById('lbl-from').innerText = t.from;
+    document.getElementById('lbl-to').innerText = t.to;
+    document.getElementById('btn-search').innerText = t.searchBtn;
+    document.getElementById('add-title').innerText = t.addTitle;
+    document.getElementById('post-price').placeholder = t.price;
+    document.getElementById('post-location-text').placeholder = t.loc;
+    document.getElementById('btn-gps').innerText = t.gps;
+    document.getElementById('btn-publish').innerText = t.pub;
+    document.getElementById('nav-home').innerText = t.navHome;
+    document.getElementById('nav-add').innerText = t.navAdd;
+    document.getElementById('nav-admin').innerText = t.navAdmin;
+    renderPosts();
+}
+
+function toggleDriverFields() {
+    const role = document.getElementById('user-role').value;
+    const box = document.getElementById('driver-fields');
+    if (role === 'driver') {
+        box.classList.remove('hidden');
+    } else {
+        box.classList.add('hidden');
+    }
+      }
+  // ДАВЛАТ, ВИЛОЯТ ВА ТУМАНЛАРНИ БОҒЛАШ (UZ, RU, KZ)
+function onCountryChange(prefix) {
+    const country = document.getElementById(prefix + '-country').value;
+    const regSelect = document.getElementById(prefix + '-region');
+    regSelect.innerHTML = '';
+    if (prefix === 'reg') {
+        if (country === 'UZ') document.getElementById('reg-phone').placeholder = '+998 90 123 45 67';
+        else if (country === 'KZ') document.getElementById('reg-phone').placeholder = '+7 701 123 45 67';
+        else document.getElementById('reg-phone').placeholder = '+7 999 123 45 67';
+    }
+    if (typeof LOCATIONS !== 'undefined' && LOCATIONS[country]) {
+        Object.keys(LOCATIONS[country]).forEach(reg => {
+            const opt = document.createElement('option');
+            opt.value = reg;
+            opt.textContent = reg;
+            regSelect.appendChild(opt);
+        });
+        onRegionChange(prefix);
+    }
+}
+
+function onRegionChange(prefix) {
+    const country = document.getElementById(prefix + '-country').value;
+    const reg = document.getElementById(prefix + '-region').value;
+    const distSelect = document.getElementById(prefix + '-district');
+    distSelect.innerHTML = '';
+    if (typeof LOCATIONS !== 'undefined' && LOCATIONS[country] && LOCATIONS[country][reg]) {
+        LOCATIONS[country][reg].forEach(dist => {
+            const opt = document.createElement('option');
+            opt.value = dist;
+            opt.textContent = dist;
+            distSelect.appendChild(opt);
+        });
+    }
+}
+  // РЎЙХАТДАН ЎТИШ, ЭСКИ АККАУНТГА АВТО-КИРИШ ВА РЕФЕРАЛ ТИЗИМИ
+let currentUser = null;
+let allUsers = JSON.parse(localStorage.getItem('oq_yol_users') || '[]');
+let allPosts = JSON.parse(localStorage.getItem('oq_yol_posts') || '[]');
+
+function generateRefCode(name, surname) {
+    const first = (name.trim()[0] || 'U').toUpperCase();
+    const second = (surname.trim()[0] || 'Z').toUpperCase();
+    const eightDigits = Math.floor(10000000 + Math.random() * 90000000);
+    return first + second + eightDigits;
+}
+
+function validatePhone(country, rawPhone) {
+    const digits = rawPhone.replace(/\D/g, '');
+    if (/^(\d)\1{6,}$/.test(digits.slice(-7)) || digits.endsWith('1234567') || digits.endsWith('7654321')) {
+        return { ok: false, msg: "Бундай сохта телефон рақам тармоқда мавжуд эмас!" };
+    }
+    if (country === 'UZ') {
+        const uzOps = ['90','91','93','94','95','97','98','99','33','50','55','77','88','20'];
+        if (!digits.startsWith('998') || digits.length !== 12 || !uzOps.includes(digits.slice(3, 5))) {
+            return { ok: false, msg: "Ўзбекистон рақами нотўғри! Масалан: +998 90 123 45 67" };
+        }
+        return { ok: true, norm: '+' + digits };
+    }
+    if (country === 'RU') {
+        const normRu = digits.startsWith('8') ? '7' + digits.slice(1) : digits;
+        if (!normRu.startsWith('79') || normRu.length !== 11) {
+            return { ok: false, msg: "Россия мобил рақами нотўғри! Масалан: +7 999 123 45 67" };
+        }
+        return { ok: true, norm: '+' + normRu };
+    }
+    if (country === 'KZ') {
+        const normKz = digits.startsWith('8') ? '7' + digits.slice(1) : digits;
+        if (!normKz.startsWith('77') || normKz.length !== 11) {
+            return { ok: false, msg: "Қозоғистон мобил рақами нотўғри! Масалан: +7 701 123 45 67" };
+        }
+        return { ok: true, norm: '+' + normKz };
+    }
+    return { ok: false, msg: "Телефон рақам нотўғри!" };
+}
+
+function registerUser() {
+    const role = document.getElementById('user-role').value;
+    const name = clean(document.getElementById('reg-name').value);
+    const surname = clean(document.getElementById('reg-surname').value);
+    const birth = clean(document.getElementById('reg-birth').value);
+    const country = document.getElementById('reg-country').value;
+    const region = clean(document.getElementById('reg-region').value);
+    const district = clean(document.getElementById('reg-district').value);
+    const rawPhone = clean(document.getElementById('reg-phone').value);
+    const refInput = clean(document.getElementById('reg-ref-input').value).toUpperCase();
+
+    if (!rawPhone) {
+        alert("Илтимос, телефон рақамингизни киритинг!");
+        return;
+    }
+
+    const phoneCheck = validatePhone(country, rawPhone);
+    if (!phoneCheck.ok) {
+        alert(phoneCheck.msg);
+        return;
+    }
+    const phone = phoneCheck.norm;
+
+    // Агар ушбу рақам аввал рўйхатдан ўтган бўлса, тўғридан-тўғри эски аккаунтини очади
+    const existingUser = allUsers.find(u => u.phone === phone);
+    if (existingUser) {
+        currentUser = existingUser;
+        localStorage.setItem('oq_yol_current', JSON.stringify(existingUser));
+        enterApp();
+        return;
+    }
+
+    if (!name || !surname || !birth) {
+        alert("Илтимос, барча асосий катакларни тўлдиринг!");
+        return;
+    }
+
+    // Реферал кодни текшириш (фақат VIP ёки мавжуд фойдаланувчи реферал коди ўтади)
+    const isValidRef = (refInput === 'VIP') || allUsers.some(u => u.myRefCode === refInput);
+    if (!refInput || !isValidRef) {
+        alert("Нотўғри реферал код! Танишингизнинг реферал кодини ёки VIP кодини киритинг.");
+        return;
+    }
+
+    const myRefCode = generateRefCode(name, surname);
+
+    if (role === 'driver') {
+        const fileInput = document.getElementById('drv-avatar');
+        const type = document.getElementById('drv-type').value;
+        const model = clean(document.getElementById('drv-car-model').value);
+        const color = clean(document.getElementById('drv-car-color').value);
+        const plate = clean(document.getElementById('drv-car-plate').value).toUpperCase();
+
+        if (!fileInput.files[0] || !model || !color || !plate) {
+            alert("Ҳайдовчи учун расм, мошина модели, ранги ва давлат рақами мажбурий!");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            finishRegistration({ role, name, surname, birth, country, region, district, phone, invitedBy: refInput, myRefCode, avatar: e.target.result, type, model, color, plate });
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+    } else {
+        finishRegistration({ role, name, surname, birth, country, region, district, phone, invitedBy: refInput, myRefCode });
+    }
+}
+
+function finishRegistration(userData) {
+    userData.id = Date.now();
+    currentUser = userData;
+    allUsers.push(userData);
+    localStorage.setItem('oq_yol_users', JSON.stringify(allUsers));
+    localStorage.setItem('oq_yol_current', JSON.stringify(userData));
+    enterApp();
+      }
+  // ИЛОВАГА КИРИШ, ШАХСИЙ РЕФЕРАЛ ВА 3 КУНЛИК ЭЪЛОН ЖОЙЛАШ
+function enterApp() {
+    document.getElementById('auth-section').classList.add('hidden');
+    document.getElementById('main-section').classList.remove('hidden');
+    document.getElementById('bottom-nav').classList.remove('hidden');
+    if (currentUser && currentUser.myRefCode) {
+        document.getElementById('my-ref-box').classList.remove('hidden');
+        document.getElementById('my-ref-code').innerText = currentUser.myRefCode;
+    }
+    if (currentUser && currentUser.role === 'driver') {
+        document.getElementById('nav-add').classList.remove('hidden');
+    }
+    onCountryChange('from');
+    onCountryChange('to');
+    onCountryChange('post-from');
+    onCountryChange('post-to');
+    renderPosts();
+}
+
+function showTab(tab) {
+    document.getElementById('main-section').classList.add('hidden');
+    document.getElementById('add-post-section').classList.add('hidden');
+    document.getElementById('admin-section').classList.add('hidden');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+    if (tab === 'main') {
+        document.getElementById('main-section').classList.remove('hidden');
+        document.getElementById('nav-home').classList.add('active');
+        renderPosts();
+    } else if (tab === 'add') {
+        document.getElementById('add-post-section').classList.remove('hidden');
+        document.getElementById('nav-add').classList.add('active');
+    } else if (tab === 'admin') {
+        document.getElementById('admin-section').classList.remove('hidden');
+        document.getElementById('nav-admin').classList.add('active');
+    }
+}
+
+function getDriverGPS() {
+    const status = document.getElementById('gps-status');
+    status.innerText = "Жойлашув аниқланмоқда...";
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+            const coords = pos.coords.latitude + "," + pos.coords.longitude;
+            document.getElementById('post-gps-coords').value = coords;
+            status.innerText = "✅ Турган жойингиз аниқланди!";
+        }, () => {
+            status.innerText = "⚠️ GPS ёқилмаган. Манзилни қўлда ёзинг.";
+        });
+    }
+}
+
+function addPost() {
+    if (!currentUser || currentUser.role !== 'driver') return;
+    const fromC = document.getElementById('post-from-country').value;
+    const fromR = clean(document.getElementById('post-from-region').value);
+    const fromD = clean(document.getElementById('post-from-district').value);
+    const toC = document.getElementById('post-to-country').value;
+    const toR = clean(document.getElementById('post-to-region').value);
+    const toD = clean(document.getElementById('post-to-district').value);
+    const price = clean(document.getElementById('post-price').value);
+    const locText = clean(document.getElementById('post-location-text').value);
+    const gps = document.getElementById('post-gps-coords').value;
+
+    if (!price) {
+        alert("Илтимос, йўлкира нархини киритинг!");
+        return;
+    }
+
+    const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+    const newPost = {
+        id: Date.now(),
+        expiresAt: Date.now() + THREE_DAYS_MS,
+        driverId: currentUser.id,
+        driverName: currentUser.name,
+        driverPhone: currentUser.phone,
+        avatar: currentUser.avatar,
+        type: currentUser.type,
+        model: currentUser.model,
+        color: currentUser.color,
+        plate: currentUser.plate,
+        fromC, fromR, fromD, toC, toR, toD, price, locText, gps,
+        bookings: []
+    };
+
+    allPosts.unshift(newPost);
+    localStorage.setItem('oq_yol_posts', JSON.stringify(allPosts));
+    alert("✅ Эълонингиз 3 кун муддатга жойланди!");
+    showTab('main');
+      }
+  // ЭЪЛОНЛАР, АВАТАР + МОШИНА РАСМЛАРИ, ЎРИНДИҚЛАР (ҚИЗИЛ ❌) ВА ҲАЙДОВЧИ ЎЧИРИШИ
+let selectedType = 'all';
+function filterType(type, el) {
+    selectedType = type;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderPosts();
+}
+
+function renderPosts() {
+    const list = document.getElementById('posts-list');
+    if (!list) return;
+    const now = Date.now();
+    // Фақат 3 кунлик муддати ўтган эълонларни тозалаш (жой тўлганда ўчмайди, ҳайдовчи ўзи ўчиради)
+    allPosts = allPosts.filter(p => p.expiresAt > now);
+    localStorage.setItem('oq_yol_posts', JSON.stringify(allPosts));
+
+    const fR = document.getElementById('from-region').value;
+    const tR = document.getElementById('to-region').value;
+
+    const filtered = allPosts.filter(p => {
+        const matchType = selectedType === 'all' || p.type === selectedType;
+        const matchFrom = !fR || p.fromR === fR;
+        const matchTo = !tR || p.toR === tR;
+        return matchType && matchFrom && matchTo;
+    });
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="card" style="text-align:center; color:#64748b;">Ҳозирча бу йўналишда фаол рейслар йўқ</div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(p => {
+        const maxSeats = parseInt(p.seats) || 4;
+        const bookings = p.bookings || [];
+        const isOwnerDriver = currentUser && currentUser.id === p.driverId;
+
+        const navUrl = p.gps
+            ? `https://yandex.ru{p.gps.split(',')[1]},${p.gps.split(',')[0]}&z=15&l=map`
+            : `https://yandex.ru{encodeURIComponent(p.fromR + ' ' + p.fromD + ' ' + (p.locText || ''))}`;
+
+        // Мошина расмлари галереяси (йўловчиларга кўринади)
+        let carPhotosHtml = '';
+        if (p.carPhotos && p.carPhotos.length > 0) {
+            carPhotosHtml = `<div style="display:flex; gap:6px; overflow-x:auto; margin-top:8px; padding-bottom:4px;">
+                ${p.carPhotos.map(img => `<img src="${img}" style="width:110px; height:75px; object-fit:cover; border-radius:8px; border:1px solid #cbd5e1; flex-shrink:0;" alt="Мошина расми">`).join('')}
+            </div>`;
+        }
+
+        // Ўриндиқ рақамлари сеткаси (Бўш жой рақами кўринади, зайнет жой йўловчига қизил ❌ бўлиб кўринади)
+        let seatsGridHtml = '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">';
+        for (let num = 1; num <= maxSeats; num++) {
+            const bookedSeat = bookings.find(b => b.seat === num);
+            if (bookedSeat) {
+                if (isOwnerDriver) {
+                    seatsGridHtml += `<div style="padding:8px 10px; border-radius:8px; background:#fee2e2; border:1px solid #ef4444; color:#b91c1c; font-weight:bold; font-size:13px;">❌ №${num} (${bookedSeat.name} ${bookedSeat.surname})</div>`;
+                } else {
+                    seatsGridHtml += `<div style="padding:8px 12px; border-radius:8px; background:#fee2e2; border:1px solid #ef4444; color:#dc2626; font-weight:bold; font-size:14px;">❌ ${num}</div>`;
+                }
+            } else {
+                if (currentUser && currentUser.role === 'passenger') {
+                    seatsGridHtml += `<button onclick="bookSeat(${p.id}, ${num})" style="width:auto; min-width:46px; padding:8px 12px; margin:0; border-radius:8px; background:#dcfce7; border:1.5px solid #22c55e; color:#15803d; font-weight:bold; font-size:14px;">💺 ${num}</button>`;
+                } else {
+                    seatsGridHtml += `<div style="padding:8px 12px; border-radius:8px; background:#dcfce7; border:1px solid #22c55e; color:#15803d; font-weight:bold; font-size:14px;">💺 ${num}</div>`;
+                }
+            }
+        }
+        seatsGridHtml += '</div>';
+
+        // Фақат шу рейс ҳайдовчисига йўловчиларнинг исм-фамилияси ва яшаш манзили кўринади ва ўзи ўчиради
+        let driverControlsHtml = '';
+        if (isOwnerDriver) {
+            const listHtml = bookings.length > 0
+                ? `<div style="background:#f0fdf4; border:1px solid #86efac; padding:8px; border-radius:8px; margin-top:8px; font-size:13px;">
+                    <b>📋 Жой банд қилган йўловчилар (${bookings.length}/${maxSeats}):</b><br>
+                    ${bookings.sort((a,b)=>a.seat-b.seat).map(b => `<b>№${b.seat}</b> — <b>${b.name} ${b.surname}</b> | 📞 <a href="tel:${b.phone}">${b.phone}</a> | 📍 Манзили: ${b.region}, ${b.district}`).join('<br>')}
+                   </div>`
+                : '';
+            driverControlsHtml = `${listHtml}
+                <button onclick="departNow(${p.id})" class="btn-danger" style="margin-top:8px;">🚗 Йўлга чиқдим (Эълонни ўчириш)</button>`;
+        }
+
+        return `
+        <div class="driver-card">
+            <div class="driver-top">
+                <img src="${p.avatar}" class="avatar" alt="Avatar">
+                <div>
+                    <b style="font-size:16px;">${p.driverName} ${p.driverSurname || ''}</b><br>
+                    <span class="badge">${p.model} (${p.color})</span> <span class="plate-box">${p.plate}</span><br>
+                    <small style="color:#475569;">📞 <b>${p.driverPhone}</b></small>
+                </div>
+            </div>
+            ${carPhotosHtml}
+            <div style="margin-top:8px; font-size:14px;">
+                🚩 <b>${p.fromR}, ${p.fromD}</b> ➔ 🏁 <b>${p.toR}, ${p.toD}</b><br>
+                💰 Нархи: <b style="color:var(--success);">${p.price}</b><br>
+                ${p.locText ? `📍 Турган жойи: ${p.locText}<br>` : ''}
+                <small style="color:#64748b;">Бўш ўрин рақамини танланг (❌ — банд қилинган):</small>
+                ${seatsGridHtml}
+            </div>
+            <div style="display:flex; gap:6px; margin-top:10px;">
+                <a href="tel:${p.driverPhone}" style="flex:1; text-decoration:none;"><button class="btn-green" style="margin:0;">📞 Қўнғироқ</button></a>
+                <a href="${navUrl}" target="_blank" style="flex:1; text-decoration:none;"><button class="btn-main" style="margin:0;">🧭 Навигатор</button></a>
+            </div>
+            ${driverControlsHtml}
+        </div>`;
+    }).join('');
+}
+
+function bookSeat(postId, seatNum) {
+    if (!currentUser || currentUser.role !== 'passenger') return;
+    const post = allPosts.find(p => p.id === postId);
+    if (!post) return;
+    if (!post.bookings) post.bookings = [];
+    if (post.bookings.some(b => b.seat === seatNum)) {
+        alert("Бу ўрин аллақачон банд қилинган!");
+        return;
+    }
+    post.bookings.push({
+        seat: seatNum,
+        userId: currentUser.id,
+        name: currentUser.name,
+        surname: currentUser.surname,
+        phone: currentUser.phone,
+        region: currentUser.region,
+        district: currentUser.district
+    });
+    alert(`✅ №${seatNum}-ўрин ${currentUser.name} ${currentUser.surname} номига банд қилинди!`);
+    localStorage.setItem('oq_yol_posts', JSON.stringify(allPosts));
+    renderPosts();
+}
+
+function departNow(postId) {
+    allPosts = allPosts.filter(p => p.id !== postId);
+    localStorage.setItem('oq_yol_posts', JSON.stringify(allPosts));
+    alert("🚗 Оқ йўл! Эълонингиз ўчирилди.");
+    renderPosts();
+}
+  // АДМИН ПАНЕЛ (ПИН-КОД: 25051986) ВА КИБЕРХАВФСИЗЛИК ҲИМОЯСИ
+let adminAttempts = 0;
+function unlockAdmin() {
+    if (adminAttempts >= 3) {
+        alert("⛔ Хавфсизлик тизими: 3 марта нотўғри ПИН-код терилгани сабабли кириш блокланди!");
+        return;
+    }
+    const pin = document.getElementById('admin-pass-input').value.trim();
+    if (pin === '25051986') {
+        adminAttempts = 0;
+        document.getElementById('admin-login-box').classList.add('hidden');
+        document.getElementById('admin-content').classList.remove('hidden');
+        renderAdminUsers();
+    } else {
+        adminAttempts++;
+        const left = 3 - adminAttempts;
+        alert(left > 0
+            ? `❌ ПИН-код нотўғри! Қолган уринишлар сони: ${left} та.`
+            : "⛔ Хавфсизлик тизими: Кириш блокланди!");
+    }
+}
+
+function renderAdminUsers() {
+    document.getElementById('total-users').innerText = allUsers.length;
+    const box = document.getElementById('admin-users-list');
+    if (allUsers.length === 0) {
+        box.innerHTML = '<p style="color:#64748b; text-align:center;">Ҳозирча рўйхатдан ўтганлар йўқ</p>';
+        return;
+    }
+    box.innerHTML = allUsers.map((u, idx) => `
+        <div style="border:1px solid #cbd5e1; border-radius:10px; padding:10px; margin-bottom:8px; background:#f8fafc; font-size:13px;">
+            <b>${idx + 1}. ${u.name} ${u.surname}</b> (${u.role === 'driver' ? '🚗 Ҳайдовчи' : '🧳 Йўловчи'})<br>
+            🎂 Туғилган йили: <b>${u.birth}</b> | 📞 <b>${u.phone}</b><br>
+            📍 Манзили: <b>${u.country}, ${u.region}, ${u.district}</b><br>
+            🔑 Шахсий реферал коди: <b style="color:#023e8a;">${u.myRefCode}</b> | 🎟 Таклиф қилган: <b>${u.invitedBy}</b>
+            ${u.role === 'driver' ? `<br>🚘 Мошина: <b>${u.model} (${u.color})</b> — <span class="plate-box">${u.plate}</span>` : ''}
+        </div>
+    `).join('');
+    }
+  // ИЛОВАНИ ИШГА ТУШИРИШ ВА АВВАЛГИ СЕССИЯНИ САҚЛАШ
+window.onload = function() {
+    onCountryChange('reg');
+    const saved = localStorage.getItem('oq_yol_current');
+    if (saved) {
+        currentUser = JSON.parse(saved);
+        enterApp();
+    }
+};
+</script>
+</body>
+</html>
