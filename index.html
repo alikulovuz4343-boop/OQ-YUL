@@ -47,6 +47,7 @@
         <button class="lang-btn active" id="btn-uz_cyrl" onclick="setLang('uz_cyrl')">Ўзбекча</button>
         <button class="lang-btn" id="btn-uz_latn" onclick="setLang('uz_latn')">O'zbekcha</button>
         <button class="lang-btn" id="btn-ru" onclick="setLang('ru')">Русский</button>
+                <button class="lang-btn" id="btn-kk" onclick="setLang('kk')">Қазақша</button>
     </div>
 </header>
 
@@ -75,6 +76,8 @@
                 <!-- ҲАЙДОВЧИ УЧУН ҚЎШИМЧА МАЙДОНЛАР -->
         <div id="driver-fields" class="hidden" style="background:#f8fafc; padding:10px; border-radius:10px; border:1px dashed #94a3b8; margin-top:8px;">
             <label style="font-size:13px; font-weight:bold; color:#334155;" id="lbl-avatar">Аватар учун расмингиз (мажбурий):</label>
+                    <label style="font-size:13px; font-weight:bold; color:#334155; display:block; margin-top:6px;">Мошина расмлари (бир нечта танлаш мумкин):</label>
+            <input type="file" id="drv-car-photos" accept="image/*" multiple>
             <input type="file" id="drv-avatar" accept="image/*">
             
             <select id="drv-type">
@@ -150,6 +153,7 @@
             <option value="RU">Россияга</option>
             <option value="UZ">Ўзбекистонга</option>
             <option value="KZ">Қозоғистонга</option>
+              <input type="number" id="post-seats" placeholder="Нечта йўловчи ўрни бор (масалан: 4)" min="1" max="60" value="4">
         </select>
         <select id="post-to-region" onchange="onRegionChange('post-to')"></select>
         <select id="post-to-district"></select>
@@ -232,7 +236,18 @@ const LANGS = {
         searchBtn: "Найти", addTitle: "Создать новый рейс", price: "Цена проезда (например: 8000 руб)",
         loc: "Ваше местоположение (адрес)", gps: "📍 Определить местоположение по GPS", pub: "Опубликовать",
         navHome: "🚖 Рейсы", navAdd: "➕ Рейс", navAdmin: "🔒 Админ"
-    }
+        ,kk: {
+        title: "АҚ ЖОЛ", regTitle: "Тіркелу", pass: "Мен жолаушымын", drv: "Мен жүргізушімін",
+        name: "Атыңыз", surname: "Тегіңіз", birth: "Туған жылыңыз (мысалы: 1990)",
+        refIn: "Реферал код (мысалы: VIP немесе АВ12345678)",
+        avatar: "Аватарға суретіңіз (міндетті):", car: "Жеңіл көлік", bus: "Автобус", truck: "Жүк көлігі", mail: "Пошта қызметі",
+        model: "Көлік маркасы (мысалы: Chevrolet Cobalt)", color: "Көлік түсі (мысалы: Ақ)", plate: "Мемлекеттік нөмірі (мысалы: 01 A 777 AA)",
+        regBtn: "Тіркелу", all: "Барлығы", searchTitle: "Бағыт бойынша іздеу:", from: "Қайдан:", to: "Қайда:",
+        searchBtn: "Іздеу", addTitle: "Жаңа рейс жариялау", price: "Жолақы бағасы (мысалы: 8000 рубль)",
+        loc: "Тұрған жеріңіз (мекенжай)", gps: "📍 Тұрған жерімді GPS арқылы анықтау", pub: "Жариялау",
+        navHome: "🚖 Рейстер", navAdd: "➕ Рейс", navAdmin: "🔒 Админ"
+            }
+    },
 };
   let curLang = 'uz_cyrl';
 function setLang(l) {
