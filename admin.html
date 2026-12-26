@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob: 'unsafe-inline'; frame-ancestors 'none';">
+    <meta name="referrer" content="no-referrer">
+    <title>ОҚ ЙЎЛ — Бошқарув Панели</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 12px; }
+        .box { max-width: 650px; margin: 0 auto; background: #1e293b; border-radius: 14px; padding: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+        input, button { width: 100%; padding: 11px; margin: 6px 0; border-radius: 10px; border: 1px solid #475569; font-size: 15px; outline: none; }
+        input { background: #0f172a; color: #fff; }
+        button { background: #0284c7; color: #fff; font-weight: bold; border: none; cursor: pointer; }
+        .btn-red { background: #dc2626; }
+        .btn-green { background: #16a34a; }
+        .tabs { display: flex; gap: 6px; margin: 10px 0; }
+        .tab { flex: 1; padding: 10px 6px; text-align: center; background: #334155; border-radius: 10px; font-size: 12px; font-weight: bold; cursor: pointer; }
+        .tab.active { background: #0284c7; color: #fff; }
+        .item-card { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+        .plate { display: inline-block; background: #f8fafc; color: #000; padding: 1px 6px; border-radius: 4px; font-family: monospace; font-weight: bold; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2 style="margin-top:0; text-align:center; color:#38bdf8;">🛡️ ОҚ ЙЎЛ — АДМИН</h2>
+    <div id="login-view">
+        <input type="password" id="pin-inp" inputmode="numeric" maxlength="8" placeholder="ПИН-кодни киритинг">
+        <button class="btn-red" onclick="checkPin()">Кириш</button>
+    </div>
+
+    <div id="panel-view" class="hidden">
+        <div style="background:#451a03; border:1px solid #f59e0b; padding:8px; border-radius:8px; text-align:center; margin-bottom:8px;">
+            <b style="color:#fbbf24; font-size:18px; letter-spacing:3px;">VIP</b>
+        </div>
+        <input type="text" id="adm-search" placeholder="🔍 Поиск: Сана, Мошина рақами, Маркаси, Ранги, Исм бош ҳарфи, Телефон..." oninput="renderAll()">
+        <div class="tabs">
+            <div class="tab active" onclick="switchAdmTab('history', this)">📜 Рейслар историяси</div>
+            <div class="tab" onclick="switchAdmTab('chat', this)">💬 Чат архиви</div>
+            <div class="tab" onclick="switchAdmTab('users', this)">👥 Аъзолар (<span id="u-cnt">0</span>)</div>
+        </div>
+        <div id="tab-history"></div>
+        <div id="tab-chat" class="hidden"></div>
+        <div id="tab-users" class="hidden"></div>
+    </div>
+</div>
+<script>
+let users = JSON.parse(localStorage.getItem('oq_yol_users') || '[]');
+let historyList = JSON.parse(localStorage.getItem('oq_yol_history') || '[]');
+let activePosts = JSON.parse(localStorage.getItem('oq_yol_posts') || '[]');
+let chats = JSON.parse(localStorage.getItem('oq_yol_chat_archive') || '[]');
+
+function checkPin() {
+    if (document.getElementById('pin-inp').value.trim() === '25051986') {
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('panel-view').classList.remove('hidden');
+        renderAll();
+    } else {
+        alert("❌ ПИН-код нотўғри! Қайта теринг.");
+    }
+}
+
+function shareVipRef() {
+    const appUrl = window.location.href.replace('admin.html', '');
+    const msg = `ОҚ ЙЎЛ — Ўзбекистон • Россия • Қозоғистон йўловчи ва юк ташиш иловаси!\n🎟 VIP Реферал коди: VIP\n📲 Кириш: ${appUrl}`;
+    if (navigator.share) {
+        navigator.share({ title: 'ОҚ ЙЎЛ — VIP', text: msg, url: appUrl }).catch(() => {});
+    } else {
+        window.open('https://t.me' + encodeURIComponent(appUrl) + '&text=' + encodeURIComponent(msg), '_blank');
+    }
+}
+
+function switchAdmTab(name, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    ['history', 'chat', 'users'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    renderAll();
+}
+
+function renderAll() {
+    const q = (document.getElementById('adm-search').value || '').trim().toLowerCase();
+    document.getElementById('u-cnt').innerText = users.length;
+    renderHistory(q);
+    renderChats(q);
+    renderUsers(q);
+}
+
+function renderHistory(q) {
+    const merged = [...historyList];
+    activePosts.forEach(ap => {
+        if (!merged.some(m => m.id === ap.id)) {
+            merged.unshift(Object.assign({}, ap, { statusText: '🟢 Ҳозир фаол рейс', createdAtStr: new Date(ap.id).toLocaleString('ru-RU'), departedAtStr: 'Ҳали йўлга чиқмаган' }));
+        }
+    });
+    const list = merged.filter(p => {
+        if (!q) return true;
+        const passNames = (p.bookings || []).map(b => `${b.name} ${b.surname} ${b.phone}`).join(' ');
+        const hay = `${p.createdAtStr} ${p.departedAtStr} ${p.plate} ${p.model} ${p.color} ${p.driverName} ${p.driverSurname} ${p.driverPhone} ${p.fromR} ${p.toR} ${passNames}`.toLowerCase();
+        return hay.includes(q);
+    });
+    const box = document.getElementById('tab-history');
+    if (list.length === 0) { box.innerHTML = '<p style="text-align:center; color:#94a3b8;">Маълумот топилмади</p>'; return; }
+    box.innerHTML = list.map(p => {
+        const photos = (p.carPhotos || []).map(img => `<img src="${img}" style="width:85px; height:58px; object-fit:cover; border-radius:6px;">`).join('');
+        const passHtml = (p.bookings && p.bookings.length > 0)
+            ? p.bookings.map(b => `• <b>№${b.seat}</b>: ${b.name} ${b.surname} | 📞 ${b.phone} | 📍 ${b.region}, ${b.district} (🕒 ${b.bookedAtStr || ''})`).join('<br>')
+            : 'Йўловчилар ёзилмаган';
+        return `<div class="item-card">
+            <div style="display:flex; gap:10px; align-items:center;">
+                ${p.avatar ? `<img src="${p.avatar}" style="width:48px; height:48px; border-radius:50%; object-fit:cover;">` : ''}
+                <div>
+                    <b>${p.driverName} ${p.driverSurname || ''}</b> | 📞 <a href="tel:${p.driverPhone}" style="color:#38bdf8;">${p.driverPhone}</a><br>
+                    🚘 ${p.model} (${p.color}) — <span class="plate">${p.plate}</span>
+                </div>
+            </div>
+            ${photos ? `<div style="display:flex; gap:5px; overflow-x:auto; margin-top:6px;">${photos}</div>` : ''}
+            <div style="margin-top:6px;">
+                📌 Ҳолати: <b>${p.statusText}</b><br>
+                🕒 Эълон вақти: <b>${p.createdAtStr}</b> | 🚗 Йўлга чиққан: <b>${p.departedAtStr}</b><br>
+                🚩 Йўналиш: <b>${p.fromR}, ${p.fromD} ➔ ${p.toR}, ${p.toD}</b><br>
+                💰 Нархи: <b>${p.price}</b><br>
+                👥 <b>Ўтирган йўловчилар:</b><br>${passHtml}
+            </div>
+        </div>`;
+    }).join('');
+}
+  function renderChats(q) {
+    const list = chats.filter(m => {
+        if (!q) return true;
+        const hay = `${m.timeStr} ${m.userName} ${m.userPhone} ${m.userRegion} ${m.userDistrict} ${m.userCar || ''} ${m.text}`.toLowerCase();
+        return hay.includes(q);
+    });
+    const box = document.getElementById('tab-chat');
+    if (list.length === 0) { box.innerHTML = '<p style="text-align:center; color:#94a3b8;">Чат архиви бўш</p>'; return; }
+    box.innerHTML = list.slice().reverse().map(m => `
+        <div class="item-card">
+            <b>${m.sender === 'admin' ? '🛡 Админ жавоби' : '👤 ' + m.userName}</b> (${m.userRole === 'driver' ? 'Ҳайдовчи' : 'Йўловчи'})<br>
+            📞 <a href="tel:${m.userPhone}" style="color:#38bdf8;">${m.userPhone}</a> | 📍 ${m.userCountry || ''}, ${m.userRegion || ''}, ${m.userDistrict || ''}<br>
+            ${m.userCar ? `🚘 ${m.userCar}<br>` : ''}
+            🕒 <b>${m.timeStr}</b><br>
+            <div style="background:#1e293b; padding:8px; border-radius:8px; margin:6px 0;">💬 ${m.text}</div>
+            ${m.sender === 'user' ? `<div style="display:flex; gap:6px;"><input type="text" id="rep-${m.id}" placeholder="Жавоб ёзинг..." style="margin:0;"><button class="btn-green" onclick="replyChat(${m.userId}, '${m.userName.replace(/'/g, "\\'")}', '${m.userPhone}', ${m.id})" style="width:auto; padding:0 14px; margin:0;">➤</button></div>` : ''}
+        </div>
+    `).join('');
+}
+
+function replyChat(userId, userName, userPhone, msgId) {
+    const inp = document.getElementById('rep-' + msgId);
+    const text = (inp.value || '').trim();
+    if (!text) return;
+    const now = Date.now();
+    const d = new Date(now);
+    const pad = n => String(n).padStart(2, '0');
+    const timeStr = `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    chats.push({
+        id: now, userId, userName, userPhone, sender: 'admin', text, timeStr,
+        expiresAt: now + (72 * 60 * 60 * 1000) + 1000
+    });
+    localStorage.setItem('oq_yol_chat_archive', JSON.stringify(chats));
+    inp.value = '';
+    renderAll();
+}
+
+function renderUsers(q) {
+    const list = users.filter(u => {
+        if (!q) return true;
+        const hay = `${u.name} ${u.surname} ${u.phone} ${u.region} ${u.district} ${u.model || ''} ${u.color || ''} ${u.plate || ''} ${u.myRefCode}`.toLowerCase();
+        return hay.includes(q);
+    });
+    const box = document.getElementById('tab-users');
+    if (list.length === 0) { box.innerHTML = '<p style="text-align:center; color:#94a3b8;">Аъзолар топилмади</p>'; return; }
+    box.innerHTML = list.map((u, i) => `
+        <div class="item-card">
+            <b>${i + 1}. ${u.name} ${u.surname}</b> (${u.role === 'driver' ? '🚗 Ҳайдовчи' : '🧳 Йўловчи'})<br>
+            🎂 Туғилган йили: <b>${u.birth}</b> | 📞 <a href="tel:${u.phone}" style="color:#38bdf8;">${u.phone}</a><br>
+            📍 Манзили: <b>${u.country}, ${u.region}, ${u.district}</b><br>
+            🔑 Шахсий коди: <b>${u.myRefCode}</b> | 🎟 Ким орқали: <b>${u.invitedBy}</b>
+            ${u.role === 'driver' ? `<br>🚘 <b>${u.model} (${u.color})</b> — <span class="plate">${u.plate}</span>` : ''}
+        </div>
+    `).join('');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const vipBox = document.querySelector('#panel-view > div');
+    if (vipBox) {
+        vipBox.innerHTML += `<br><button class="btn-green" onclick="shareVipRef()" style="margin-top:6px; padding:8px; font-size:13px;">📤 VIP реферални юбориш (Telegram, Instagram, IMO, WhatsApp, SMS...)</button>`;
+    }
+});
+</script>
+</body>
+</html>
